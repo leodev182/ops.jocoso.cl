@@ -87,6 +87,9 @@
           </p>
           @if (!concurso.ganadorFallbackNombre) {
             <p class="cd__winner-email">{{ ganadorParticipante?.clienteEmail ?? '—' }}</p>
+            @if (ganadorParticipante?.clientePhone) {
+              <p class="cd__winner-email">{{ ganadorParticipante!.clientePhone }}</p>
+            }
             <p class="cd__winner-orden">Orden: {{ concurso.ganadorOrdenId!.slice(0, 8).toUpperCase() }} · {{ ganadorParticipante?.ordenTotal ? formatCLP(ganadorParticipante!.ordenTotal!) : '' }}</p>
           }
         </div>

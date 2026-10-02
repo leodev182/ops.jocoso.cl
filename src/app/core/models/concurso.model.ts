@@ -13,9 +13,12 @@ export interface Concurso {
   imagenPromoActiva: boolean;
   resultadoVisible: boolean;
   ganadorOrdenId: string | null;
+  ganadorFallbackNombre: string | null;
+  ganadorNombre: string | null;
+  ganadorEmail: string | null;
+  ganadorPhone: string | null;
   permiteMultiplesParticipaciones: boolean;
   minimoTickets: number;
-  ganadorFallbackNombre: string | null;
   creadoEn: string;
   participantesCount?: number;
 }
@@ -26,6 +29,7 @@ export interface Participante {
   usuarioId: string;
   clienteNombre: string | null;
   clienteEmail: string | null;
+  clientePhone: string | null;
   ordenTotal: number | null;
   ordenFecha: string | null;
   ordenOrigen: string | null;

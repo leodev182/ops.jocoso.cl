@@ -19,6 +19,7 @@
           <th>Hasta</th>
           <th>Monto mín.</th>
           <th>Participantes</th>
+          <th>Ganador</th>
           <th></th>
         </tr>
       </thead>
@@ -31,6 +32,20 @@
             <td>{{ c.fechaHasta ? (c.fechaHasta | date:'dd/MM/yy') : '—' }}</td>
             <td>{{ formatCLP(c.montoMinimo) }}</td>
             <td class="cl__count">{{ c.participantesCount ?? '—' }}</td>
+            <td class="cl__ganador">
+              @if (c.estado === 'FINISHED' && c.resultadoVisible) {
+                @if (c.ganadorFallbackNombre) {
+                  <span class="cl__ganador-nombre">🎭 {{ c.ganadorFallbackNombre }}</span>
+                  <span class="cl__ganador-alt">(alternativo)</span>
+                } @else if (c.ganadorNombre || c.ganadorEmail) {
+                  <span class="cl__ganador-nombre">🏆 {{ c.ganadorNombre ?? '—' }}</span>
+                  @if (c.ganadorEmail) { <span class="cl__ganador-meta">{{ c.ganadorEmail }}</span> }
+                  @if (c.ganadorPhone) { <span class="cl__ganador-meta">{{ c.ganadorPhone }}</span> }
+                }
+              } @else {
+                <span class="cl__ganador-empty">—</span>
+              }
+            </td>
             <td class="cl__actions">
               <button class="btn-sm" (click)="goToDetalle(c.id)">Ver</button>
               @if (c.estado !== 'FINISHED') {
