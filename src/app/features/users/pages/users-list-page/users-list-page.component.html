@@ -9,6 +9,9 @@
   @if (actionError) {
     <p class="error-msg">{{ actionError }}</p>
   }
+  @if (actionInfo) {
+    <p class="info-msg">{{ actionInfo }}</p>
+  }
 
   <table class="users-table">
     <thead>
@@ -48,6 +51,15 @@
                 {{ user.isActive ? 'Banear' : 'Reactivar' }}
               }
             </button>
+            @if (user.role !== 'ADMIN') {
+              <button
+                class="btn-delete"
+                [disabled]="actingId === user.id"
+                (click)="deleteUser(user)"
+              >
+                Eliminar
+              </button>
+            }
           </td>
         </tr>
       } @empty {

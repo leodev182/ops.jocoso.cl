@@ -17,6 +17,7 @@ export class UsersListPageComponent implements OnInit {
   users: AdminUser[] = [];
   loadError = '';
   actionError = '';
+  actionInfo = '';
   actingId: string | null = null;
 
   constructor(
@@ -44,6 +45,7 @@ export class UsersListPageComponent implements OnInit {
 
     this.actingId = user.id;
     this.actionError = '';
+    this.actionInfo = '';
     this.usersService.setActive(user.id, !user.isActive).subscribe({
       next: () => {
         user.isActive = !user.isActive;
@@ -52,6 +54,33 @@ export class UsersListPageComponent implements OnInit {
       error: (err) => {
         this.logger.error(this.CONTEXT, 'Failed to set user status', err);
         this.actionError = err?.error?.message ?? 'No se pudo actualizar el usuario.';
+        this.actingId = null;
+      },
+    });
+  }
+
+  deleteUser(user: AdminUser): void {
+    const label = user.name || user.email;
+    const message =
+      `¿Seguro que quieres eliminar a ${label}?\n\n` +
+      'Sin órdenes: se borra por completo y no se puede deshacer.\n' +
+      'Con órdenes: desaparece de esta lista y pierde el acceso, pero se conserva su historial.';
+    if (!confirm(message)) return;
+
+    this.actingId = user.id;
+    this.actionError = '';
+    this.actionInfo = '';
+    this.usersService.remove(user.id).subscribe({
+      next: ({ mode }) => {
+        this.users = this.users.filter(u => u.id !== user.id);
+        this.actionInfo = mode === 'HARD'
+          ? `${label} se eliminó por completo.`
+          : `${label} se eliminó de la lista. Su historial de compras se conserva.`;
+        this.actingId = null;
+      },
+      error: (err) => {
+        this.logger.error(this.CONTEXT, 'Failed to delete user', err);
+        this.actionError = err?.error?.message ?? 'No se pudo eliminar el usuario.';
         this.actingId = null;
       },
     });

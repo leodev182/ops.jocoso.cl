@@ -23,4 +23,10 @@ export class UsersService {
     this.logger.debug(this.CONTEXT, `Set user ${id} active=${isActive}`);
     return this.api.patch<void>(`/admin/users/${id}/status`, { isActive });
   }
+
+  // HARD: borrado total (sin órdenes). SOFT: oculto y sin acceso, conserva su historial.
+  remove(id: string): Observable<{ id: string; mode: 'HARD' | 'SOFT' }> {
+    this.logger.debug(this.CONTEXT, `Delete user ${id}`);
+    return this.api.delete<{ id: string; mode: 'HARD' | 'SOFT' }>(`/admin/users/${id}`);
+  }
 }
