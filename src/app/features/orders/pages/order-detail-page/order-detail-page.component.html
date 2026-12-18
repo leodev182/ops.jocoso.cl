@@ -81,6 +81,14 @@
       </section>
     }
 
+    @if (order.deliveryMethod === 'PICKUP') {
+      <section class="order-detail-page__label">
+        <div class="label-header">
+          <h3>Retiro en tienda</h3>
+        </div>
+        <p>El cliente retira en tienda, no requiere etiqueta Starken.</p>
+      </section>
+    } @else {
     <section class="order-detail-page__label">
       <div class="label-header">
         <h3>Etiqueta Starken</h3>
@@ -107,6 +115,7 @@
         <p class="label-hint">Copiar o descargar el .zpl y enviarlo a la impresora Zebra.</p>
       }
     </section>
+    }
 
   } @else if (!loadError) {
     <p class="loading-hint">Cargando orden...</p>

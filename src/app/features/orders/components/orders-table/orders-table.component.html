@@ -5,6 +5,7 @@
       <th>Usuario</th>
       <th>Estado</th>
       <th>Origen</th>
+      <th>Entrega</th>
       <th>Total</th>
       <th>Fecha</th>
       <th></th>
@@ -17,6 +18,7 @@
         <td>{{ order.user?.name || order.user?.email || (order.userId | slice:0:8) + '…' }}</td>
         <td><span class="badge badge--{{ order.status | lowercase }}">{{ order.status | lowercase }}</span></td>
         <td><span class="badge badge--origin-{{ order.origin | lowercase }}">{{ order.origin }}</span></td>
+        <td>{{ order.deliveryMethod === 'PICKUP' ? 'Retiro' : 'Envío' }}</td>
         <td>$ {{ order.totalAmount }}</td>
         <td>{{ order.createdAt | date:'dd/MM/yy' }}</td>
         <td class="orders-table__action">
@@ -25,7 +27,7 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="6" class="orders-table__empty">No hay órdenes</td>
+        <td colspan="8" class="orders-table__empty">No hay órdenes</td>
       </tr>
     }
   </tbody>

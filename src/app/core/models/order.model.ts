@@ -17,6 +17,8 @@ export interface OrderUser {
   email: string;
 }
 
+export type DeliveryMethod = 'SHIPPING' | 'PICKUP';
+
 export interface Order {
   id: string;
   userId: string;
@@ -24,6 +26,7 @@ export interface Order {
   addressId: string | null;
   status: OrderStatus;
   origin: OrderOrigin;
+  deliveryMethod?: DeliveryMethod;
   totalAmount: string;
   trackingCode: string | null;
   shippingLabel: string | null;
