@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api.service';
 import { LoggerService } from '../../../core/services/logger.service';
-import { MlItem } from '../../../core/models/product.model';
+import { MlCatalogProduct, MlItem } from '../../../core/models/product.model';
 
 @Injectable({ providedIn: 'root' })
 export class MercadolibreService {
@@ -20,6 +20,11 @@ export class MercadolibreService {
   searchItems(search: string): Observable<MlItem[]> {
     this.logger.info(this.CONTEXT, `Searching ML items: "${search}"`);
     return this.api.get<{ items: MlItem[] }>('/ml/items', { search }).pipe(map(res => res.items));
+  }
+
+  searchCatalog(search: string): Observable<MlCatalogProduct[]> {
+    this.logger.info(this.CONTEXT, `Searching ML catalog: "${search}"`);
+    return this.api.get<{ products: MlCatalogProduct[] }>('/ml/catalog', { search }).pipe(map(res => res.products));
   }
 
   redirectToAuthorize(): void {

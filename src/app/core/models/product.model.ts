@@ -67,6 +67,7 @@ export interface UpdateProductRequest {
   brand?: string;
   status?: ProductStatus;
   featured?: boolean;
+  images?: string[];
 }
 
 export interface CreateVariantRequest {
@@ -100,6 +101,12 @@ export interface MlItem {
   available_quantity: number;
   thumbnail: string;
   variations: MlVariation[];
+}
+
+export interface MlCatalogProduct {
+  id: string;
+  name: string;
+  pictures: { id: string; url: string }[];
 }
 
 export interface VariantMapping {

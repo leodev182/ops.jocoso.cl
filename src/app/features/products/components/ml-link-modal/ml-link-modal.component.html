@@ -11,7 +11,7 @@
       <div class="search-row">
         <input
           [(ngModel)]="searchQuery"
-          placeholder="Buscar publicación por nombre..."
+          placeholder="Buscar por nombre, SKU o MLC..."
           (keyup.enter)="onSearch()"
         />
         <button
@@ -44,8 +44,70 @@
             </li>
           }
         </ul>
-      } @else if (searched && !isSearching) {
-        <p class="empty-hint">Sin resultados para "{{ searchQuery }}".</p>
+      } @else if (selectedCatalog) {
+        <div class="source-note">
+          No tienes publicaciones con "{{ searchQuery }}". Imágenes del catálogo de ML:
+        </div>
+        <div class="selected-item">
+          <div class="selected-item__info">
+            <strong>{{ selectedCatalog.name }}</strong>
+            <span class="ml-id">{{ selectedCatalog.id }}</span>
+          </div>
+          <button class="btn-link" (click)="selectedCatalog = null">Cambiar</button>
+        </div>
+        <div class="image-grid">
+          @for (pic of selectedCatalog.pictures; track pic.id) {
+            <img [src]="pic.url" [alt]="selectedCatalog.name" />
+          }
+        </div>
+        <div class="ml-modal-dialog__actions">
+          <button class="btn-secondary" (click)="cancel.emit()">Cancelar</button>
+          <button class="btn-primary" (click)="onUseCatalogImages()">Usar estas imágenes</button>
+        </div>
+      } @else if (catalogResults.length) {
+        <div class="source-note">
+          No tienes publicaciones con "{{ searchQuery }}". Resultados del catálogo de ML
+          (solo para usar sus imágenes, no se vincula stock):
+        </div>
+        <ul class="search-results">
+          @for (product of catalogResults; track product.id) {
+            <li class="search-result" (click)="onSelectCatalog(product)">
+              <img [src]="product.pictures[0].url" [alt]="product.name" />
+              <div class="search-result__info">
+                <span class="title">{{ product.name }}</span>
+                <span class="meta">{{ product.id }} · {{ product.pictures.length }} imágenes</span>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (showUpload) {
+        <div class="source-note">
+          "{{ searchQuery }}" no está en tus publicaciones ni en el catálogo de ML. Sube las imágenes del producto:
+        </div>
+        <label class="upload-box" [class.upload-box--busy]="isUploading">
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple
+                 [disabled]="isUploading" (change)="onFilesSelected($event)" />
+          {{ isUploading ? 'Subiendo...' : 'Elegir imágenes (JPG, PNG, WebP · máx 10 MB)' }}
+        </label>
+        @if (uploadError) {
+          <p class="error-msg">{{ uploadError }}</p>
+        }
+        @if (uploadedUrls.length) {
+          <div class="image-grid">
+            @for (url of uploadedUrls; track url) {
+              <div class="image-grid__item">
+                <img [src]="url" alt="" />
+                <button class="image-grid__remove" title="Quitar" (click)="removeUploaded(url)">✕</button>
+              </div>
+            }
+          </div>
+        }
+        <div class="ml-modal-dialog__actions">
+          <button class="btn-secondary" (click)="cancel.emit()">Cancelar</button>
+          <button class="btn-primary" [disabled]="!uploadedUrls.length || isUploading" (click)="onSaveUploaded()">
+            Guardar imágenes
+          </button>
+        </div>
       }
     </div>
   } @else {

@@ -344,6 +344,28 @@ export class ProductDetailPageComponent implements OnInit {
     });
   }
 
+  onImagesSelected(images: string[]): void {
+    if (!this.product) return;
+    this.isSyncing = true;
+    this.syncMessage = '';
+    this.syncError = false;
+    this.showMlLinkModal = false;
+
+    this.productsService.update(this.product.id, { images }).pipe(
+      catchError(err => {
+        this.logger.error(this.CONTEXT, 'Failed to save product images', err);
+        this.syncMessage = 'Error al guardar las imágenes.';
+        this.syncError = true;
+        this.isSyncing = false;
+        return EMPTY;
+      }),
+    ).subscribe(() => {
+      this.product = { ...this.product!, images };
+      this.syncMessage = `${images.length} imágenes guardadas.`;
+      this.isSyncing = false;
+    });
+  }
+
   onSyncToML(): void {
     if (!this.product) return;
     this.isSyncing = true;

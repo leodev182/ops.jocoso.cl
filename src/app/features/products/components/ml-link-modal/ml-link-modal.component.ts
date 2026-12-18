@@ -1,8 +1,9 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { catchError, EMPTY } from 'rxjs';
+import { catchError, concatMap, EMPTY, from, of, switchMap } from 'rxjs';
 import { MercadolibreService } from '../../../mercadolibre/services/mercadolibre.service';
-import { MlItem, MlVariation, ProductVariant, VariantMapping } from '../../../../core/models/product.model';
+import { ProductsService } from '../../services/products.service';
+import { MlCatalogProduct, MlItem, MlVariation, ProductVariant, VariantMapping } from '../../../../core/models/product.model';
 
 interface MappingRow {
   mlVariationId: string | null;
@@ -26,6 +27,8 @@ export interface MlLinkPayload {
 export class MlLinkModalComponent {
   @Input() localVariants: ProductVariant[] = [];
   @Output() confirmed = new EventEmitter<MlLinkPayload>();
+  /** URLs de imágenes elegidas desde el catálogo de ML o subidas a Cloudinary */
+  @Output() imagesSelected = new EventEmitter<string[]>();
   @Output() cancel = new EventEmitter<void>();
 
   searchQuery = '';
@@ -37,7 +40,19 @@ export class MlLinkModalComponent {
   selectedItem: MlItem | null = null;
   mappingRows: MappingRow[] = [];
 
-  constructor(private mlService: MercadolibreService) {}
+  // Cascada: publicaciones propias → catálogo de ML → subir imágenes.
+  // Solo se muestra una fuente a la vez para no mezclar orígenes.
+  catalogResults: MlCatalogProduct[] = [];
+  selectedCatalog: MlCatalogProduct | null = null;
+  showUpload = false;
+  uploadedUrls: string[] = [];
+  isUploading = false;
+  uploadError = '';
+
+  constructor(
+    private mlService: MercadolibreService,
+    private productsService: ProductsService,
+  ) {}
 
   onSearch(): void {
     if (!this.searchQuery.trim()) return;
@@ -46,15 +61,25 @@ export class MlLinkModalComponent {
     this.searched = false;
     this.selectedItem = null;
     this.mappingRows = [];
+    this.searchResults = [];
+    this.catalogResults = [];
+    this.selectedCatalog = null;
+    this.showUpload = false;
 
-    this.mlService.searchItems(this.searchQuery).pipe(
+    const query = this.searchQuery.trim();
+    this.mlService.searchItems(query).pipe(
+      switchMap(items => items.length
+        ? of({ items, catalog: [] as MlCatalogProduct[] })
+        : this.mlService.searchCatalog(query).pipe(switchMap(catalog => of({ items, catalog })))),
       catchError(() => {
         this.searchError = 'Error al buscar en MercadoLibre. Verifica que la cuenta esté conectada.';
         this.isSearching = false;
         return EMPTY;
       }),
-    ).subscribe(items => {
+    ).subscribe(({ items, catalog }) => {
       this.searchResults = items;
+      this.catalogResults = catalog;
+      this.showUpload = !items.length && !catalog.length;
       this.isSearching = false;
       this.searched = true;
     });
@@ -79,6 +104,45 @@ export class MlLinkModalComponent {
         localVariantId: '',
       }));
     }
+  }
+
+  onSelectCatalog(product: MlCatalogProduct): void {
+    this.selectedCatalog = product;
+  }
+
+  onUseCatalogImages(): void {
+    if (!this.selectedCatalog) return;
+    this.imagesSelected.emit(this.selectedCatalog.pictures.map(p => p.url));
+  }
+
+  onFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length) return;
+
+    this.isUploading = true;
+    this.uploadError = '';
+    from(files).pipe(
+      concatMap(file => this.productsService.uploadImage(file)),
+      catchError(() => {
+        this.uploadError = 'No se pudo subir una de las imágenes.';
+        this.isUploading = false;
+        return EMPTY;
+      }),
+    ).subscribe({
+      next: res => this.uploadedUrls = [...this.uploadedUrls, res.url],
+      complete: () => this.isUploading = false,
+    });
+  }
+
+  removeUploaded(url: string): void {
+    this.uploadedUrls = this.uploadedUrls.filter(u => u !== url);
+  }
+
+  onSaveUploaded(): void {
+    if (!this.uploadedUrls.length) return;
+    this.imagesSelected.emit(this.uploadedUrls);
   }
 
   onConfirm(): void {

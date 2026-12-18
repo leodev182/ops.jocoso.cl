@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api.service';
 import { LoggerService } from '../../../core/services/logger.service';
@@ -15,6 +16,7 @@ import {
   SyncToMLRequest,
   LinkToMLRequest,
 } from '../../../core/models/product.model';
+import { environment } from '../../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
@@ -22,6 +24,7 @@ export class ProductsService {
 
   constructor(
     private api: ApiService,
+    private http: HttpClient,
     private logger: LoggerService,
   ) {}
 
@@ -52,6 +55,13 @@ export class ProductsService {
 
   update(productId: string, body: UpdateProductRequest): Observable<void> {
     return this.api.patch<void>(`/products/${productId}`, body);
+  }
+
+  uploadImage(file: File): Observable<{ url: string; publicId: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('folder', 'jocoso/productos');
+    return this.http.post<{ url: string; publicId: string }>(`${environment.apiUrl}/images/upload`, form);
   }
 
   delete(productId: string): Observable<void> {

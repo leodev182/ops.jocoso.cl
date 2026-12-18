@@ -168,21 +168,21 @@
             </button>
           </div>
         </div>
-        @if (product.images.length) {
-          <div class="ml-images">
-            @for (url of product.images; track url) {
-              <a [href]="url" target="_blank" rel="noopener">
-                <img [src]="url" [alt]="product.title" />
-              </a>
-            }
-          </div>
-        } @else {
-          <p class="empty-hint">Sin imágenes sincronizadas desde ML.</p>
-        }
       } @else {
         <button class="btn-secondary" [disabled]="isSyncing" (click)="showMlLinkModal = true">
           {{ isSyncing ? 'Vinculando...' : 'Vincular con MercadoLibre' }}
         </button>
+      }
+      @if (product.images.length) {
+        <div class="ml-images">
+          @for (url of product.images; track url) {
+            <a [href]="url" target="_blank" rel="noopener">
+              <img [src]="url" [alt]="product.title" />
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="empty-hint">Sin imágenes. Vincula con ML o súbelas desde "Vincular con MercadoLibre".</p>
       }
       @if (syncMessage) {
         <p [class]="syncError ? 'error-msg' : 'sync-msg'">{{ syncMessage }}</p>
@@ -205,6 +205,7 @@
     <app-ml-link-modal
       [localVariants]="product.variants ?? []"
       (confirmed)="onMlLinkConfirmed($event)"
+      (imagesSelected)="onImagesSelected($event)"
       (cancel)="showMlLinkModal = false"
     ></app-ml-link-modal>
   }
