@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, EMPTY, of, tap } from 'rxjs';
+import { FormsModule } from '@angular/forms';
+import { Subject, Subscription } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, EMPTY, of, tap } from 'rxjs';
 import { ProductsService } from '../../services/products.service';
 import { LoggerService } from '../../../../core/services/logger.service';
 import { Product, ProductStatus } from '../../../../core/models/product.model';
@@ -9,21 +11,24 @@ import { ProductTableComponent } from '../../components/product-table/product-ta
 @Component({
   selector: 'app-products-list-page',
   standalone: true,
-  imports: [ProductTableComponent],
+  imports: [FormsModule, ProductTableComponent],
   templateUrl: './products-list-page.component.html',
   styleUrl: './products-list-page.component.scss',
 })
-export class ProductsListPageComponent implements OnInit {
+export class ProductsListPageComponent implements OnInit, OnDestroy {
   private readonly CONTEXT = 'ProductsListPage';
   private readonly PAGE_SIZE = 10;
+  private search$ = new Subject<string>();
+  private sub = new Subscription();
 
   readonly statusOptions: Array<{ label: string; value: ProductStatus | undefined }> = [
-    { label: 'Todos', value: undefined },
+    { label: 'TODOS', value: undefined },
     { label: 'ACTIVE', value: 'ACTIVE' },
     { label: 'INACTIVE', value: 'INACTIVE' },
     { label: 'PAUSED', value: 'PAUSED' },
   ];
 
+  searchTerm = '';
   selectedStatus: ProductStatus | undefined;
   products: Product[] = [];
   isLoading = false;
@@ -38,7 +43,23 @@ export class ProductsListPageComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.sub.add(
+      this.search$.pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+      ).subscribe(() => this.load(1)),
+    );
+
     this.load(1);
+  }
+
+  ngOnDestroy(): void {
+    this.sub.unsubscribe();
+  }
+
+  onSearchChange(): void {
+    this.loadError = '';
+    this.search$.next(this.searchTerm.trim());
   }
 
   onStatusChange(status: ProductStatus | undefined): void {
@@ -75,7 +96,7 @@ export class ProductsListPageComponent implements OnInit {
   private load(page: number): void {
     this.isLoading = true;
     this.productsService
-      .getPaginated(page, this.PAGE_SIZE, this.selectedStatus)
+      .getPaginated(page, this.PAGE_SIZE, this.selectedStatus, this.searchTerm.trim() || undefined)
       .pipe(
         catchError(err => {
           this.logger.error(this.CONTEXT, 'Failed to load products', err);

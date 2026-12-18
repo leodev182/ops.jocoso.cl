@@ -4,6 +4,14 @@
     <button class="btn-primary" (click)="onCreateProduct()">+ Nuevo producto</button>
   </div>
 
+  <input
+    class="products-list-page__search"
+    type="text"
+    placeholder="Buscar producto por nombre..."
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onSearchChange()"
+  />
+
   <div class="products-list-page__filters">
     @for (opt of statusOptions; track opt.label) {
       <button
