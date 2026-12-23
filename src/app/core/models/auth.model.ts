@@ -14,6 +14,12 @@ export interface AuthRefreshResponse {
   refreshToken: string;
 }
 
+export interface LoginChallengeResponse {
+  twoFactorRequired: true;
+  challengeId: string;
+  emailHint: string;
+}
+
 export interface AuthUser {
   id: string;
   email: string;

@@ -4,7 +4,7 @@ import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { ApiService } from '../http/api.service';
 import { LoggerService } from '../services/logger.service';
-import { AuthUser, AuthResponse, AuthRefreshResponse } from '../models/auth.model';
+import { AuthUser, AuthResponse, AuthRefreshResponse, LoginChallengeResponse } from '../models/auth.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -49,12 +49,34 @@ export class AuthService {
       .toPromise() as Promise<void>;
   }
 
-  login(email: string, password: string): Observable<AuthUser> {
-    return this.api.post<AuthRefreshResponse>('/auth/login', { email, password }).pipe(
-      tap(res => this.applyTokens(res.accessToken, res.refreshToken)),
-      map(() => this.currentUserSubject.value!),
-      tap(user => this.logger.info(this.CONTEXT, `Login OK — role: ${user.role}`)),
+  // Las cuentas del panel reciben un código por email: en ese caso no hay tokens todavía
+  login(email: string, password: string): Observable<AuthUser | LoginChallengeResponse> {
+    return this.api.post<AuthRefreshResponse | LoginChallengeResponse>('/auth/login', { email, password }).pipe(
+      map(res => {
+        if ('twoFactorRequired' in res) {
+          this.logger.info(this.CONTEXT, 'Login requiere código de email');
+          return res;
+        }
+        return this.completeLogin(res);
+      }),
     );
+  }
+
+  verifyLoginCode(challengeId: string, code: string): Observable<AuthUser> {
+    return this.api.post<AuthRefreshResponse>('/auth/login/verify', { challengeId, code }).pipe(
+      map(res => this.completeLogin(res)),
+    );
+  }
+
+  resendLoginCode(challengeId: string): Observable<void> {
+    return this.api.post<{ sent: true }>('/auth/login/resend', { challengeId }).pipe(map(() => undefined));
+  }
+
+  private completeLogin(res: AuthRefreshResponse): AuthUser {
+    this.applyTokens(res.accessToken, res.refreshToken);
+    const user = this.currentUserSubject.value!;
+    this.logger.info(this.CONTEXT, `Login OK — role: ${user.role}`);
+    return user;
   }
 
   refresh(): Observable<void> {
